@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Technologie 4e — Mission 1 : Coder un saut dans Scratch</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="local-mode-banner" class="local-banner hidden">
+    <strong>Mode Test Local actif</strong> — L'analyseur .sb3, le mini-labo et la notation /20 fonctionnent hors-ligne. Pour envoyer les notes vers Google Sheets, colle l'URL <code>/exec</code> de <code>Code.gs</code> dans <code>js/config.js</code>.
+  </div>
+
+  <!-- BANDEAU ROUGE CLIGNOTANT COLLANT (APPARAÎT UNIQUEMENT QUAND 0+1+2 FINIS + .SB3 DÉPOSÉ) -->
+  <div id="unsent-sticky-bar" class="unsent-sticky-bar hidden" role="alert">
+    <span>&#9888; ATTENTION : TON TRAVAIL N'EST PAS ENCORE ENVOYÉ AU PROFESSEUR ! NE FERME PAS CETTE PAGE ! &#9888;</span>
+    <button id="btn-goto-submit-sticky" type="button" class="btn-sticky-go">ALLER ENVOYER MAINTENANT &rarr;</button>
+  </div>
+
+  <header class="app-header">
+    <div>
+      <h1>Mission 1 — Coder la mécanique de saut dans Scratch</h1>
+      <div class="subtitle">Objectif : faire marcher un personnage et le faire sauter avec la gravité (Pix 3.4 / 5.1)</div>
+    </div>
+    <span id="version-badge" class="version-badge" title="Cliquer 3 fois pour le décodeur professeur">v4.0 — Mission 1 (.sb3)</span>
+  </header>
+
+  <main class="container">
+    <!-- ÉCRAN 1 : ACCUEIL CLAIR & SIMPLE -->
+    <section id="screen-login" class="card" style="max-width:740px; margin:20px auto;">
+      <div class="mission-goal-banner">
+        <div class="goal-kicker">Ce que vous allez apprendre aujourd'hui</div>
+        <h2>Vous allez apprendre à coder la mécanique de saut d'un personnage dans Scratch !</h2>
+        <p>
+          À la fin de cette séance, votre personnage pourra <strong>marcher à gauche et à droite</strong>, <strong>sauter</strong> en appuyant sur Espace, <strong>retomber</strong> grâce à la gravité, et <strong>s'arrêter sur le sol</strong>.
+        </p>
+        <canvas id="hero-jump-canvas" width="460" height="130"></canvas>
+      </div>
+
+      <div class="roadmap-strip">
+        <div class="rm-step"><span>Étape 0</span>Comprendre le saut (3 pts)</div>
+        <div class="rm-step"><span>Étape 1</span>Compléter le schéma (6 pts)</div>
+        <div class="rm-step"><span>Étape 2</span>Réparer 2 bugs (3 pts)</div>
+        <div class="rm-step"><span>Étape 3</span>Coder sur Scratch (8 pts)</div>
+        <div class="rm-step"><span>Étape 4</span>Envoyer ta note (/20)</div>
+      </div>
+
+      <h3 style="margin-bottom:8px;">Écris ton nom pour commencer :</h3>
+      <form id="login-form">
+        <div class="form-grid">
+          <div class="field">
+            <label for="input-nom">Nom</label>
+            <input id="input-nom" type="text" required placeholder="Ex. DUPONT" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="input-prenom">Prénom</label>
+            <input id="input-prenom" type="text" required placeholder="Ex. Léa" autocomplete="off">
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="input-classe">Classe</label>
+            <select id="input-classe" required></select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Commencer la Mission 1 &rarr;</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ÉCRAN 2 : ESPACE DE TRAVAIL -->
+    <section id="screen-workspace" class="hidden">
+      <div class="status-bar">
+        <div>
+          <strong id="header-student-info"></strong>
+          <button id="btn-reset-session" type="button" class="btn btn-danger-ghost" style="margin-left:10px;">Changer d'élève</button>
+        </div>
+        <div class="score-pills">
+          <span id="score-pill-preex" class="pill">Étapes 0-1-2 : 0 / 12</span>
+          <span id="score-pill-sb3" class="pill">Scratch .sb3 : 0 / 8</span>
+          <span id="score-pill-total" class="pill pill-neutral">Total : 0 / 20</span>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button id="tab-btn-preex0" type="button" class="tab-btn active">
+          <span>0. Comprendre</span>
+          <span id="badge-preex0" class="tab-badge">À faire</span>
+        </button>
+        <button id="tab-btn-preex1" type="button" class="tab-btn">
+          <span>1. Algorigramme</span>
+          <span id="badge-preex1" class="tab-badge">À faire</span>
+        </button>
+        <button id="tab-btn-preex2" type="button" class="tab-btn">
+          <span>2. Chasse au bug</span>
+          <span id="badge-preex2" class="tab-badge">À faire</span>
+        </button>
+        <button id="tab-btn-scratch" type="button" class="tab-btn locked" disabled>
+          <span>3. Scratch &amp; .sb3<span class="lock-tag"> [Verrouillé]</span></span>
+          <span id="badge-scratch" class="tab-badge">À faire</span>
+        </button>
+        <button id="tab-btn-submit" type="button" class="tab-btn locked" disabled>
+          <span>4. Envoi<span class="lock-tag"> [Verrouillé]</span></span>
+          <span id="badge-submit" class="tab-badge">En attente</span>
+        </button>
+      </nav>
+
+      <!-- =================================================================
+           ONGLET 0 : COMPRENDRE COMMENT CODER UN SAUT (NOUVEAU — 3 POINTS)
+           ================================================================= -->
+      <div id="panel-preex0" class="tab-panel card">
+        <h2>Étape 0 — Comprendre comment un jeu vidéo fait sauter un personnage (3 points)</h2>
+
+        <div class="simple-guide-box">
+          <strong>Objectif :</strong> Vous allez apprendre à coder la mécanique de saut d'un personnage dans Scratch.<br>
+          Avant d'écrire du code, il faut comprendre <strong>comment fonctionne un saut</strong>.
+          <ol class="simple-steps-ol">
+            <li><strong>Teste</strong> d'abord le mini-laboratoire ci-dessous pour voir comment la variable <code>gravité</code> change pendant un saut.</li>
+            <li><strong>Réponds</strong> ensuite aux 5 petites questions simples juste en dessous.</li>
+          </ol>
+        </div>
+
+        <!-- MINI-LABORATOIRE INTERACTIF DE PHYSIQUE DU SAUT -->
+        <div class="lab-panel">
+          <h3 style="margin:0 0 8px; color:#0369a1;">Mini-laboratoire : À toi de tester et d'observer !</h3>
+          <p class="small-note" style="margin:0 0 12px;">
+            Dans un jeu vidéo, on utilise une <strong>variable</strong> (une boîte mémoire qui garde un nombre) appelée <code>gravité</code>. À chaque instant, l'ordinateur ajoute ce nombre à la hauteur <code>y</code> du personnage. <strong>Change les nombres et clique sur « Tester le saut ! » pour voir ce qui se passe.</strong>
+          </p>
+          <div class="lab-grid">
+            <div class="lab-controls">
+              <div class="lab-control-row">
+                <label for="lab-impulse">Force du saut (départ) : <strong id="lab-impulse-val">15</strong></label>
+                <input id="lab-impulse" type="range" min="4" max="28" step="1" value="15">
+              </div>
+              <div class="lab-control-row">
+                <label for="lab-gravity">Gravité en l'air : <strong id="lab-gravity-val">-1</strong></label>
+                <input id="lab-gravity" type="range" min="-3" max="0" step="0.5" value="-1">
+              </div>
+              <button id="btn-lab-run" type="button" class="btn btn-primary" style="width:100%;">&#9654; Tester le saut !</button>
+              <div class="lab-presets">
+                <button id="btn-lab-preset-normal" type="button" class="btn-preset">Normal (15 / -1)</button>
+                <button id="btn-lab-preset-nograv" type="button" class="btn-preset">Sans gravité (15 / 0)</button>
+                <button id="btn-lab-preset-strong" type="button" class="btn-preset">Grand saut (20 / -1.5)</button>
+              </div>
+              <div id="lab-tested-badge" class="lab-badge lab-wait">Clique sur « Tester le saut ! » (+0,5 pt)</div>
+            </div>
+            <div>
+              <canvas id="lab-jump-canvas" width="560" height="190"></canvas>
+              <div id="lab-live-status" class="small-note" style="text-align:center; margin-top:6px; font-weight:700;"></div>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom:10px;">Maintenant, réponds aux 5 questions pour vérifier que tu as compris :</h3>
+        <div id="preex0-questions-list" class="qcm-grid"></div>
+
+        <div class="btn-row">
+          <button id="btn-check-preex0" type="button" class="btn btn-primary">Vérifier mes réponses (Étape 0)</button>
+          <span id="preex0-attempts-info" class="small-note"></span>
+        </div>
+        <div id="preex0-feedback" class="feedback-box hidden"></div>
+      </div>
+
+      <!-- =================================================================
+           ONGLET 1 : ALGORIGRAMME DU SAUT (6 POINTS — EXPLIQUÉ SIMPLEMENT)
+           ================================================================= -->
+      <div id="panel-preex1" class="tab-panel card hidden">
+        <h2>Étape 1 — Compléter l'algorigramme (le plan du saut) (6 points)</h2>
+
+        <div class="simple-guide-box">
+          <strong>Ce que tu dois faire :</strong> Un <em>algorigramme</em> est un <strong>plan dessiné</strong> qui explique à l'ordinateur quoi faire, étape par étape.
+          <ol class="simple-steps-ol">
+            <li><strong>Clique</strong> sur une étiquette dans la boîte ci-dessous.</li>
+            <li><strong>Clique</strong> ensuite sur la case vide (losange ou rectangle) où elle doit aller.</li>
+            <li>Si tu veux enlever une étiquette, clique simplement dessus dans le schéma.</li>
+          </ol>
+        </div>
+
+        <div class="alg-legend">
+          <strong>Les 4 formes du plan :</strong>
+          <span class="legend-item"><span class="leg-oval"></span> Ovale = Début</span>
+          <span class="legend-item"><span class="leg-diamond"></span> Losange = Question (OUI / NON)</span>
+          <span class="legend-item"><span class="leg-rect"></span> Rectangle = Action</span>
+          <span class="legend-item"><span class="leg-loop">&#8634;</span> Flèche qui remonte = Répéter (Boucle)</span>
+        </div>
+
+        <div id="preex1-token-bank" class="token-bank"></div>
+
+        <div class="alg-grid">
+          <div class="alg-card">
+            <div class="alg-card-title">Algorigramme A — Comment LANCER le saut ?</div>
+            <div class="alg-explain-box">
+              <strong>À quoi sert ce schéma ?</strong> Il vérifie <strong>2 conditions</strong> (losanges) pour savoir si le personnage a le droit de sauter. Si les 2 réponses sont <strong>OUI</strong>, il donne l'impulsion vers le haut (rectangle). Sinon, il ne fait rien.
+            </div>
+            <div id="alg-diagram-a"></div>
+          </div>
+
+          <div class="alg-card">
+            <div class="alg-card-title">Algorigramme B — Comment FAIRE TOMBER puis ARRÊTER le personnage ?</div>
+            <div class="alg-explain-box">
+              <strong>À quoi sert ce schéma ?</strong> Il vérifie si le personnage est <strong>en l'air</strong>. Tant qu'il ne touche pas le sol, il change la gravité pour le faire tomber. Dès qu'il retouche le sol, il l'arrête.
+            </div>
+            <div id="alg-diagram-b"></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-check-preex1" type="button" class="btn btn-primary">Vérifier mon algorigramme</button>
+          <button id="btn-reset-preex1" type="button" class="btn btn-secondary">Tout vider</button>
+          <span id="preex1-attempts-info" class="small-note"></span>
+        </div>
+        <div id="preex1-feedback" class="feedback-box hidden"></div>
+      </div>
+
+      <!-- =================================================================
+           ONGLET 2 : CHASSE AU BUG AVEC MINI-ANIMATIONS (3 POINTS)
+           ================================================================= -->
+      <div id="panel-preex2" class="tab-panel card hidden">
+        <h2>Étape 2 — Trouver et réparer 2 bugs avant de coder (3 points)</h2>
+
+        <div class="simple-guide-box">
+          <strong>Ce que tu dois faire :</strong> Deux élèves ont essayé de coder le saut dans Scratch, mais leur jeu a un problème (regarde les animations rouges !). Pour chaque bug :
+          <ol class="simple-steps-ol">
+            <li><strong>Clique</strong> sur le bloc Scratch responsable du bug (ou sur l'un des emplacements <code>+</code> où un bloc manque).</li>
+            <li><strong>Choisis</strong> la bonne phrase pour réparer le script.</li>
+          </ol>
+        </div>
+
+        <div class="bug-grid">
+          <div class="bug-panel">
+            <h3>Bug A — Le personnage s'envole dans le ciel ! (1,5 pt)</h3>
+            <canvas id="bugA-anim-canvas" class="bug-anim-canvas" width="380" height="105"></canvas>
+            <p class="small-note"><strong>1.</strong> Clique sur le bloc qui pose problème dans ce script :</p>
+            <div id="bugA-script"></div>
+            <p class="small-note"><strong>2.</strong> Comment réparer ce bug ?</p>
+            <div id="bugA-fixes" class="fix-list"></div>
+          </div>
+
+          <div class="bug-panel">
+            <h3>Bug B — Le personnage traverse le sol ! (1,5 pt)</h3>
+            <canvas id="bugB-anim-canvas" class="bug-anim-canvas" width="380" height="105"></canvas>
+            <p class="small-note"><strong>1.</strong> Clique sur le bloc fautif OU sur l'emplacement <code>+</code> où un bloc manque :</p>
+            <div id="bugB-script"></div>
+            <p class="small-note"><strong>2.</strong> Comment réparer ce bug ?</p>
+            <div id="bugB-fixes" class="fix-list"></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-check-preex2" type="button" class="btn btn-primary">Vérifier ma chasse au bug</button>
+          <span id="preex2-attempts-info" class="small-note"></span>
+        </div>
+        <div id="preex2-feedback" class="feedback-box hidden"></div>
+      </div>
+
+      <!-- =================================================================
+           ONGLET 3 : CODER DANS SCRATCH (GUIDE DÉBUTANT COMPLET + .SB3 = 8 PTS)
+           ================================================================= -->
+      <div id="panel-scratch" class="tab-panel card hidden">
+        <h2>Étape 3 — À toi de coder dans Scratch ! (8 points)</h2>
+
+        <!-- GUIDE DÉBUTANT COMPLET : 3 PRÉPARATIONS INDISPENSABLES -->
+        <div class="beginner-guide-card">
+          <h3>Avant d'assembler ton code : 3 choses à préparer dans Scratch (très important !)</h3>
+          <div class="prep-grid">
+            <div class="prep-step">
+              <h4>1. Créer le sprite « Sol »</h4>
+              <p style="margin:0 0 6px;"><strong>Attention :</strong> le bloc <code>touche le [Sol] ?</code> n'existe PAS au départ dans Scratch ! Tu dois d'abord créer un sprite appelé <strong>Sol</strong> :</p>
+              <ol>
+                <li>En bas à droite, pointe le bouton <strong>Chat (+)</strong> et clique sur le <strong>Pinceau (Peindre)</strong>.</li>
+                <li>Dessine un long rectangle en bas de la scène.</li>
+                <li>Change le nom du sprite en <strong>Sol</strong>.</li>
+                <li>Dans Capteurs, prends <code>touche le [pointeur de souris &#9662;] ?</code>, clique sur la flèche et choisis <strong>Sol</strong> !</li>
+              </ol>
+            </div>
+
+            <div class="prep-step">
+              <h4>2. Créer la variable « gravité »</h4>
+              <p style="margin:0 0 6px;">La variable <strong>gravité</strong> n'existe pas non plus au départ. C'est à toi de la créer :</p>
+              <ol>
+                <li>Clique sur ton <strong>personnage</strong> (le choix du personnage est libre !).</li>
+                <li>Clique sur le rond orange <strong>Variables</strong> à gauche.</li>
+                <li>Clique sur le bouton <strong>« Créer une variable »</strong>.</li>
+                <li>Écris <strong>gravité</strong> puis clique sur <strong>OK</strong>.</li>
+              </ol>
+            </div>
+
+            <div class="prep-step">
+              <h4>3. Mettre gravité à 0 au début</h4>
+              <p style="margin:0 0 6px;">Tout au début du jeu (sous le drapeau vert, <strong>AVANT</strong> la boucle), mets toujours ces blocs pour partir proprement (même si le personnage ne touche pas encore le sol) :</p>
+              <div id="guide-init-blocks"></div>
+            </div>
+          </div>
+          <div id="guide-sol-dropdown"></div>
+        </div>
+
+        <!-- ENCADRÉ EXPLICITE : C'EST À TOI D'IMAGINER ET DE TESTER ! -->
+        <div class="think-banner">
+          <strong>&#128161; Maintenant, c'est à toi de réfléchir et d'assembler les blocs !</strong><br>
+          Les blocs ci-dessous sont donnés <strong>en vrac</strong>. Aide-toi de ton <strong>algorigramme de l'Étape 1</strong> pour imaginer comment les emboîter dans Scratch.
+          Clique sur le <strong>drapeau vert</strong> dans Scratch pour tester tes idées. Quand tu veux vérifier ton code, fais <strong>Fichier &gt; Sauvegarder sur votre ordinateur</strong> et dépose ton fichier <code>.sb3</code> ici : l'analyseur te dira exactement ce qui marche et ce qu'il reste à corriger !
+        </div>
+
+        <!-- LES 4 MISSIONS À RÉALISER DANS SCRATCH (LANGAGE ULTRA-SIMPLE) -->
+        <div class="checklist-steps">
+          <div class="step-box">
+            <strong>Mission A — Départ propre (1 pt)</strong><br>
+            Au drapeau vert (hors boucle) : place ton personnage au départ (<code>aller à x/y</code>) et mets ta variable <code>gravité</code> à <code>0</code>.
+          </div>
+          <div class="step-box">
+            <strong>Mission B — Marcher Gauche / Droite (3 pts)</strong><br>
+            Dans un <code>répéter indéfiniment</code> : fais marcher ton personnage avec les flèches Droite et Gauche (ou Q/D), règle le sens de rotation sur <code>gauche-droite</code> et change son costume (<code>costume suivant</code>).
+          </div>
+          <div class="step-box">
+            <strong>Mission C — Sauter et retomber (3 pts)</strong><br>
+            Dans un <code>répéter indéfiniment</code>, ajoute <code>gravité</code> à <code>y</code>. Si touche Espace (ou Haut) <strong>ET</strong> touche <code>Sol</code> : mets <code>gravité</code> à un nombre positif (ex. <code>15</code>). Quand il ne touche PAS <code>Sol</code> : répète jusqu'à toucher <code>Sol</code> d'ajouter <code>-1</code> à <code>gravité</code>, puis remets <code>gravité</code> à <code>0</code>.
+          </div>
+          <div class="step-box">
+            <strong>Mission D — Régler un beau saut (1 pt)</strong><br>
+            Tu es libre de choisir tes nombres ! Le saut et la chute doivent bien se voir à l'œil nu, sans toucher le haut de l'écran. (Astuce : pour un nombre à virgule dans Scratch, écris un <strong>POINT</strong>, ex. <code>-1.5</code>.)
+          </div>
+        </div>
+
+        <!-- BOÎTE À BLOCS SCRATCH 3.0 FIDÈLES EN VRAC -->
+        <details class="toolbox-details" open>
+          <summary>Boîte à blocs Scratch 3.0 utiles (en vrac par couleur — certains blocs servent plusieurs fois)</summary>
+          <div id="step3-toolbox-content"></div>
+        </details>
+
+        <!-- ZONE DE DÉPÔT .SB3 -->
+        <div id="sb3-dropzone" class="dropzone">
+          <div class="dropzone-title">Glisse-dépose ton fichier Scratch (.sb3) ici — ou clique pour le choisir</div>
+          <div class="small-note">Dans Scratch : <strong>Fichier &gt; Sauvegarder sur votre ordinateur</strong>. Tu peux tester, corriger et redéposer autant de fois que tu veux !</div>
+          <input id="sb3-file-input" type="file" accept=".sb3" class="hidden">
+        </div>
+        <div id="sb3-error" class="status-box status-err hidden"></div>
+
+        <!-- RAPPORT DIAGNOSTIC + COURBE SIMULÉE -->
+        <div id="sb3-report-container" class="hidden" style="margin-top:18px;">
+          <div class="report-header">
+            <div>
+              <h3 style="margin:0;">Résultat de ton programme Scratch</h3>
+              <div id="sb3-meta-line" class="small-note"></div>
+            </div>
+            <div id="sb3-score-big" class="score-big">0 / 8 pts</div>
+          </div>
+
+          <div id="sb3-warnings" class="status-box status-warn hidden" style="margin-bottom:12px;"></div>
+          <div id="sb3-criteria-list"></div>
+
+          <div class="sim-box">
+            <h3 style="margin-bottom:4px;">Simulation visuelle de ton saut (scène Scratch)</h3>
+            <div id="jump-preview-stats" class="small-note"></div>
+            <canvas id="jump-preview-canvas" width="560" height="220"></canvas>
+          </div>
+
+          <div id="step3-unsent-alert" class="step3-flash-cta hidden">
+            <p>&#9888; ATTENTION : TON FICHIER EST ANALYSÉ, MAIS TA NOTE N'EST PAS ENCORE ENVOYÉE AU PROFESSEUR ! &#9888;</p>
+            <button type="button" class="btn btn-mega-send" style="padding:14px 24px; font-size:1.05rem;" onclick="window.M1Main.goTab('submit')">ALLER À L'ÉTAPE 4 POUR ENVOYER MON TRAVAIL &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================
+           ONGLET 4 : BILAN & ENVOI OBLIGATOIRE (SANS CODE SÉANCE)
+           ================================================================= -->
+      <div id="panel-submit" class="tab-panel card hidden">
+        <h2>Étape 4 — Bilan et envoi au professeur</h2>
+
+        <!-- ZONE D'ATTENTE CALME TANT QUE LE .SB3 N'EST PAS DÉPOSÉ -->
+        <div id="submit-waiting-zone" class="submit-waiting-zone">
+          <h3>Dépose d'abord ton fichier Scratch (<code>.sb3</code>) à l'Étape 3</h3>
+          <p class="small-note" style="margin:6px 0 14px;">
+            Le gros bouton d'envoi s'active dès que les Étapes 0, 1, 2 sont terminées <strong>et</strong> que ton fichier <code>.sb3</code> a été déposé à l'Étape 3.
+          </p>
+          <div class="btn-row" style="justify-content:center;">
+            <button type="button" class="btn btn-primary" onclick="window.M1Main.goTab('scratch')">&larr; Aller déposer mon fichier .sb3 (Étape 3)</button>
+          </div>
+          <details class="early-send-details">
+            <summary>Fin du cours sans avoir fini Scratch ? Envoyer uniquement mes Étapes 0, 1 et 2</summary>
+            <div style="margin-top:10px;">
+              <button id="btn-submit-early" type="button" class="btn btn-secondary">Envoyer ma copie partielle maintenant</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- ZONE DANGER CLIGNOTANTE (UNIQUEMENT QUAND 0+1+2 FINIS + .SB3 DÉPOSÉ) -->
+        <div id="submit-danger-zone" class="submit-danger-zone hidden" role="alert">
+          <div class="danger-icons-row">&#9888; &#9888; &#9888;</div>
+          <h3 class="danger-headline">STOP ! TON TRAVAIL N'EST PAS ENCORE ENVOYÉ !</h3>
+          <p class="danger-sub">
+            Si tu fermes cette page sans cliquer sur le gros bouton vert ci-dessous, le professeur ne recevra RIEN et ta note ne sera PAS enregistrée !
+          </p>
+          <button id="btn-submit-work" type="button" class="btn-mega-send">
+            &#128640; ENVOYER MON TRAVAIL AU PROFESSEUR MAINTENANT
+          </button>
+          <p class="small-note" style="margin-top:12px; color:#7f1d1d; font-weight:700;">
+            Attends l'affichage de l'écran VERT de confirmation avant de fermer ton navigateur.
+          </p>
+        </div>
+
+        <!-- ZONE VERTE DE CONFIRMATION -->
+        <div id="submit-confirmed-zone" class="submit-confirmed-zone hidden">
+          <div class="confirmed-title">&#10004; TRAVAIL ENVOYÉ ET ENREGISTRÉ !</div>
+          <div id="submit-confirmed-score" class="confirmed-score">20 / 20</div>
+          <p id="submit-confirmed-detail" style="margin:0; font-weight:700; color:#14532d;"></p>
+          <p class="small-note" style="margin-top:6px; color:#166534;">Tu peux maintenant fermer cette page (ou retourner améliorer ton .sb3 puis renvoyer).</p>
+        </div>
+
+        <table class="summary-table">
+          <tr><th>Étape 0 — Comprendre le saut (Labo + Questions)</th><td id="sum-preex0">-</td></tr>
+          <tr><th>Étape 1 — Algorigramme du saut</th><td id="sum-preex1">-</td></tr>
+          <tr><th>Étape 2 — Chasse au bug</th><td id="sum-preex2">-</td></tr>
+          <tr><th>Étape 3 — Analyse du fichier Scratch (.sb3)</th><td id="sum-sb3">-</td></tr>
+          <tr><th>Durée totale</th><td id="sum-duration">-</td></tr>
+          <tr><th>Note globale</th><td><strong id="sum-total">-</strong></td></tr>
+        </table>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="window.M1Main.goTab('scratch')">&larr; Retourner améliorer mon .sb3</button>
+        </div>
+
+        <div id="submit-status-box" class="status-box hidden"></div>
+
+        <!-- TRACE ÉCRITE SIMPLE AFFICHÉE APRÈS ENVOI -->
+        <div id="trace-ecrite-card" class="trace-ecrite-card hidden">
+          <h3>Ce qu'il faut retenir (Mission 1 : Le saut dans Scratch)</h3>
+          <ul>
+            <li><strong>Axe vertical :</strong> pour monter ou descendre, on modifie la coordonnée <code>y</code>.</li>
+            <li><strong>Variable gravité :</strong> on la crée dans <em>Variables</em> et on la met à <code>0</code> au drapeau vert (hors boucle).</li>
+            <li><strong>Anti-vol (ET) :</strong> on autorise le saut seulement si <code>touche Espace pressée</code> <strong>ET</strong> <code>touche le [Sol]</code>.</li>
+            <li><strong>Chute et arrêt :</strong> quand le personnage ne touche pas le sol (<code>non</code>), on ajoute <code>-1</code> (ou <code>-1.5</code> avec un point) jusqu'à toucher le sol, puis on remet <code>gravité</code> à <code>0</code>.</li>
+          </ul>
+        </div>
+
+        <div id="backup-code-box" class="card hidden" style="margin-top:16px; background:#f8fafc;">
+          <h3>Code-Copie de secours (Google Classroom / Keep)</h3>
+          <p class="small-note">Utile uniquement si le réseau bloque l'envoi direct : copie ce code et colle-le dans Google Classroom.</p>
+          <textarea id="backup-code-text" rows="3" readonly></textarea>
+          <div class="btn-row">
+            <button id="btn-copy-backup" type="button" class="btn btn-primary">Copier mon Code-Copie</button>
+          </div>
+        </div>
+
+        <div id="local-json-preview" class="hidden" style="margin-top:14px;">
+          <h3>Aperçu du paquet JSON envoyé à <code>Code.gs</code> (Mode Test Local)</h3>
+          <pre id="local-json-pre" class="json-pre"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL RELECTURE PROFESSEUR -->
+  <div id="teacher-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0;">Mode Relecture Professeur (Décodeur Code-Copie)</h2>
+        <button id="btn-close-teacher" type="button" class="btn btn-secondary">Fermer</button>
+      </div>
+      <p class="small-note">Colle un Code-Copie d'élève pour vérifier la signature et voir toutes ses réponses.</p>
+      <textarea id="teacher-code-input" rows="3" placeholder="M1-4°A-DUPONT-...::eyJ..."></textarea>
+      <div class="btn-row">
+        <button id="btn-decode-teacher" type="button" class="btn btn-primary">Décoder et vérifier la signature</button>
+      </div>
+      <div id="teacher-decode-output" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Scripts modulaires ordonnés (Mode standalone_window compatible file:// et GitHub Pages) -->
+  <script src="./js/config.js"></script>
+  <script src="./js/state.js"></script>
+  <script src="./js/zip-reader.js"></script>
+  <script src="./js/visuals.js"></script>
+  <script src="./js/flowchart.js"></script>
+  <script src="./js/scratch-blocks.js"></script>
+  <script src="./js/preex.js"></script>
+  <script src="./js/sb3-analyzer.js"></script>
+  <script src="./js/sheets-sync.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
